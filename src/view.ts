@@ -48,6 +48,7 @@ export default class CalendarView extends ItemView {
 
     this.onContextMenuDay = this.onContextMenuDay.bind(this);
     this.onContextMenuWeek = this.onContextMenuWeek.bind(this);
+    this.onContextMenuMonth = this.onContextMenuMonth.bind(this);
 
     this.registerEvent(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,14 +63,16 @@ export default class CalendarView extends ItemView {
     this.registerEvent(this.app.workspace.on("file-open", this.onFileOpen));
 
     this.settings = null;
-    settings.subscribe((val) => {
-      this.settings = val;
+    this.register(
+      settings.subscribe((val) => {
+        this.settings = val;
 
-      // Refresh the calendar if settings change
-      if (this.calendar) {
-        this.calendar.tick();
-      }
-    });
+        // Refresh the calendar if settings change
+        if (this.calendar) {
+          this.calendar.tick();
+        }
+      })
+    );
   }
 
   getViewType(): string {
@@ -87,6 +90,7 @@ export default class CalendarView extends ItemView {
   onClose(): Promise<void> {
     if (this.calendar) {
       this.calendar.$destroy();
+      this.calendar = null;
     }
     return Promise.resolve();
   }
@@ -116,14 +120,20 @@ export default class CalendarView extends ItemView {
       },
     });
 
-    // The calendar UI has no month click handler, so intercept clicks on the
-    // month/year title before its default "reset to today" handler runs.
+    // The calendar UI has no month click/contextmenu handlers, so intercept
+    // events on the month/year title before any default handlers run.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const contentEl: HTMLElement = (this as any).contentEl;
     contentEl.addEventListener("click", this.onClickMonth, true);
-    this.register(() =>
-      contentEl.removeEventListener("click", this.onClickMonth, true)
-    );
+    contentEl.addEventListener("contextmenu", this.onContextMenuMonth, true);
+    this.register(() => {
+      contentEl.removeEventListener("click", this.onClickMonth, true);
+      contentEl.removeEventListener(
+        "contextmenu",
+        this.onContextMenuMonth,
+        true
+      );
+    });
   }
 
   private onClickMonth(event: MouseEvent): void {
@@ -193,6 +203,27 @@ export default class CalendarView extends ItemView {
       // If no file exists for a given day, show nothing.
       return;
     }
+    showFileMenu(this.app, note, {
+      x: event.pageX,
+      y: event.pageY,
+    });
+  }
+
+  private onContextMenuMonth(event: MouseEvent): void {
+    if (!(event.target as HTMLElement).closest?.(".nav .title")) {
+      return;
+    }
+    const startOfMonth = this.calendar
+      .getDisplayedMonth()
+      .clone()
+      .startOf("month");
+    const note = getMonthlyNote(startOfMonth, this.settings);
+    if (!note) {
+      // If no file exists for a given month, show nothing.
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
     showFileMenu(this.app, note, {
       x: event.pageX,
       y: event.pageY,
