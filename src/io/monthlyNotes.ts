@@ -1,13 +1,13 @@
 import type { Moment } from "moment";
-import { normalizePath, Notice, TFile } from "obsidian";
+import { normalizePath, TFile } from "obsidian";
 import {
   appHasMonthlyNotesPluginLoaded,
   getMonthlyNoteSettings as getPeriodicMonthlyNoteSettings,
-  getTemplateInfo,
 } from "obsidian-daily-notes-interface";
 import type { IPeriodicNoteSettings } from "obsidian-daily-notes-interface";
 
 import { DEFAULT_MONTH_FORMAT } from "src/constants";
+import { createPeriodicNote } from "src/io/createPeriodicNote";
 import type { ISettings } from "src/settings";
 import { createConfirmationDialog } from "src/ui/modal";
 
@@ -30,7 +30,9 @@ export function getMonthlyNoteSettings(
 
 function getMonthlyNotePath(date: Moment, settings: ISettings): string {
   const { format, folder } = getMonthlyNoteSettings(settings);
-  return normalizePath(`${folder}/${date.format(format)}.md`);
+  const filename = date.format(format);
+  const withExt = filename.endsWith(".md") ? filename : `${filename}.md`;
+  return normalizePath(folder ? `${folder}/${withExt}` : withExt);
 }
 
 export function getMonthlyNote(date: Moment, settings: ISettings): TFile {
@@ -38,57 +40,6 @@ export function getMonthlyNote(date: Moment, settings: ISettings): TFile {
     getMonthlyNotePath(date, settings)
   );
   return file instanceof TFile ? file : null;
-}
-
-/**
- * Mirrors `createWeeklyNote`: the note is created from the template contents
- * with {{date}}, {{time}} and {{title}} replaced, so Templater can pick it up
- * on file creation.
- */
-async function createMonthlyNote(
-  date: Moment,
-  settings: ISettings
-): Promise<TFile> {
-  const { vault } = window.app;
-  const { template, format } = getMonthlyNoteSettings(settings);
-  const [templateContents, foldInfo] = await getTemplateInfo(template);
-  const filename = date.format(format);
-  const path = getMonthlyNotePath(date, settings);
-
-  try {
-    const dir = path.split("/").slice(0, -1).join("/");
-    if (dir && !vault.getAbstractFileByPath(dir)) {
-      await vault.createFolder(dir);
-    }
-
-    const createdFile = await vault.create(
-      path,
-      templateContents
-        .replace(
-          /{{\s*(date|time)\s*:(.*?)}}/gi,
-          (_, _timeOrDate, momentFormat) => {
-            const now = window.moment();
-            return date
-              .clone()
-              .set({
-                hour: now.get("hour"),
-                minute: now.get("minute"),
-                second: now.get("second"),
-              })
-              .format(momentFormat.trim());
-          }
-        )
-        .replace(/{{\s*date\s*}}/gi, filename)
-        .replace(/{{\s*time\s*}}/gi, window.moment().format("HH:mm"))
-        .replace(/{{\s*title\s*}}/gi, filename)
-    );
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (<any>window.app).foldManager.save(createdFile, foldInfo);
-    return createdFile;
-  } catch (err) {
-    console.error(`Failed to create file: '${path}'`, err);
-    new Notice("Unable to create new file.");
-  }
 }
 
 /**
@@ -101,11 +52,15 @@ export async function tryToCreateMonthlyNote(
   cb?: (file: TFile) => void
 ): Promise<void> {
   const { workspace } = window.app;
-  const { format } = getMonthlyNoteSettings(settings);
-  const filename = date.format(format);
+  const monthlyNoteSettings = getMonthlyNoteSettings(settings);
+  const filename = date.format(monthlyNoteSettings.format);
 
   const createFile = async () => {
-    const monthlyNote = await createMonthlyNote(date, settings);
+    const monthlyNote = await createPeriodicNote(
+      "month",
+      date,
+      monthlyNoteSettings
+    );
     if (!monthlyNote) {
       return;
     }
