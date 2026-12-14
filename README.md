@@ -1,14 +1,14 @@
-# obsidian-calendar-plugin
+# obsidian-calendar-plus
 
-This plugin for [Obsidian](https://obsidian.md/) creates a simple Calendar view for visualizing and navigating between your daily notes.
+This plugin for [Obsidian](https://obsidian.md/) creates a simple Calendar view for visualizing and navigating between your daily, weekly, and monthly notes. Maintained by [AutonomousWork](https://github.com/AutonomousWork) (forked from [liamcain/obsidian-calendar-plugin](https://github.com/liamcain/obsidian-calendar-plugin)).
 
-![screenshot-full](https://raw.githubusercontent.com/liamcain/obsidian-calendar-plugin/master/images/screenshot-full.png)
+![screenshot-full](./images/screenshot-full.png)
 
 ## Usage
 
 After enabling the plugin in the settings menu, you should see the calendar view appear in the right sidebar.
 
-The plugin reads your Daily Note settings to know your date format, your daily note template location, and the location for new daily notes it creates.
+The plugin reads your Daily Note settings to know your date format, your daily note template location, and the location for new daily notes it creates. Click the **month and year title** in the calendar header to open or create that month's **monthly note** (`Ctrl/Cmd`-Click to open in a new split).
 
 ## Features
 
@@ -16,21 +16,27 @@ The plugin reads your Daily Note settings to know your date format, your daily n
 - Create new daily notes for days that don't have one. (This is helpful for when you need to backfill old notes or if you're planning ahead for future notes! This will use your current **daily note** template!)
 - Visualize your writing. Each day includes a meter to approximate how much you've written that day.
 - Use **Weekly notes** for an added organization layer! They work just like daily notes, but have their own customization options.
+- Open or create **Monthly notes** directly from the calendar header by clicking the displayed month and year.
 
 ## Settings
 
 - **Start week on [default: locale]**: Configure the Calendar view to show Sunday or Monday as the first day of the week. Choosing 'locale' will set the start day to be whatever is the default for your chosen locale (`Settings > About > Language`)
 - **Words per Dot [default: 250]**: Starting in version 1.3, dots reflect the word count of your files. By default, each dot represents 250 words, you can change that value to whatever you want. Set this to `0` to disable the word count entirely. **Note:** There is a max of 5 dots so that the view doesn't get too big!
-- **Confirm before creating new note [default: on]**: If you don't like that a modal prompts you before creating a new daily note, you can turn it off.
+- **Confirm before creating new note [default: on]**: If you don't like that a modal prompts you before creating a new note, you can turn it off.
 - **Show Week Number [default: off]**: Enable this to add a new column to the calendar view showing the [Week Number](https://en.wikipedia.org/wiki/Week#Week_numbering). Clicking on these cells will open your **weekly note**.
+- **Monthly note format [default: `YYYY-[M]MM`]**: Date format for monthly note filenames (e.g. `2026-M12`).
+- **Monthly note template**: Path to the template file used when creating a new monthly note (supports `{{title}}`, `{{date}}`, `{{date:<format>}}`, and `{{time}}`).
+- **Monthly note folder**: Folder where new monthly notes are placed (defaults to your vault root).
+
+> **Note:** If the **Periodic Notes** plugin is installed and has Monthly Notes enabled, its monthly note settings take precedence automatically.
 
 ## Customization
 
 The following CSS Variables can be overridden in your `obsidian.css` file.
 
 ```css
-/* obsidian-calendar-plugin */
-/* https://github.com/liamcain/obsidian-calendar-plugin */
+/* obsidian-calendar-plus */
+/* https://github.com/AutonomousWork/obsidian-calendar-plus */
 
 #calendar-container {
   --color-background-heading: transparent;
@@ -66,7 +72,7 @@ If you use "Inspect Element" on the calendar, you will notice that the CSS class
 
 ## Compatibility
 
-`obsidian-calendar-plugin` currently requires Obsidian v0.9.11 or above to work properly.
+`obsidian-calendar-plus` currently requires Obsidian v0.9.11 or above to work properly.
 
 ## Installation
 
@@ -191,12 +197,6 @@ You can open **weekly notes** in 2 ways: searching `Calendar: open weekly note` 
 - [Santi Younger demos how Calendar + Periodic Notes can be used for weekly review](https://www.youtube.com/watch?v=T9y8JABS9_Q)
 - [Filipe Donadio uses the calendar to plan his day](https://www.youtube.com/watch?v=hxf3_dXIcqc)
 
-## Say Thanks 🙏
+## Attribution
 
-If you like this plugin and would like to buy me a coffee, you can!
-
-[<img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="BuyMeACoffee" width="100">](https://www.buymeacoffee.com/liamcain)
-
-Like my work and want to see more like it? You can sponsor me.
-
-[![GitHub Sponsors](https://img.shields.io/github/sponsors/liamcain?style=social)](https://github.com/sponsors/liamcain)
+Maintained by [AutonomousWork](https://github.com/AutonomousWork). Originally created by [Liam Cain](https://github.com/liamcain) as [obsidian-calendar-plugin](https://github.com/liamcain/obsidian-calendar-plugin).
