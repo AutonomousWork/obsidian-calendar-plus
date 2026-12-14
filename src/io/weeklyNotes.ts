@@ -1,10 +1,8 @@
 import type { Moment } from "moment";
 import type { TFile } from "obsidian";
-import {
-  createWeeklyNote,
-  getWeeklyNoteSettings,
-} from "obsidian-daily-notes-interface";
+import { getWeeklyNoteSettings } from "obsidian-daily-notes-interface";
 
+import { createPeriodicNote } from "src/io/createPeriodicNote";
 import type { ISettings } from "src/settings";
 import { createConfirmationDialog } from "src/ui/modal";
 
@@ -18,17 +16,24 @@ export async function tryToCreateWeeklyNote(
   cb?: (file: TFile) => void
 ): Promise<void> {
   const { workspace } = window.app;
-  const { format } = getWeeklyNoteSettings();
-  const filename = date.format(format);
+  const weeklyNoteSettings = getWeeklyNoteSettings();
+  const filename = date.format(weeklyNoteSettings.format);
 
   const createFile = async () => {
-    const dailyNote = await createWeeklyNote(date);
+    const weeklyNote = await createPeriodicNote(
+      "week",
+      date,
+      weeklyNoteSettings
+    );
+    if (!weeklyNote) {
+      return;
+    }
     const leaf = inNewSplit
       ? workspace.splitActiveLeaf()
       : workspace.getUnpinnedLeaf();
 
-    await leaf.openFile(dailyNote, { active : true });
-    cb?.(dailyNote);
+    await leaf.openFile(weeklyNote, { active: true });
+    cb?.(weeklyNote);
   };
 
   if (settings.shouldConfirmBeforeCreate) {

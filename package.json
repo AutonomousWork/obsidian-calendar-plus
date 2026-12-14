@@ -40,7 +40,8 @@
   },
   "jest": {
     "moduleNameMapper": {
-      "src/(.*)": "<rootDir>/src/$1"
+      "src/(.*)": "<rootDir>/src/$1",
+      "^obsidian$": "<rootDir>/src/ui/__mocks__/obsidian.ts"
     },
     "transform": {
       "^.+\\.svelte$": [

@@ -1,10 +1,8 @@
 import type { Moment } from "moment";
 import type { TFile } from "obsidian";
-import {
-  createDailyNote,
-  getDailyNoteSettings,
-} from "obsidian-daily-notes-interface";
+import { getDailyNoteSettings } from "obsidian-daily-notes-interface";
 
+import { createPeriodicNote } from "src/io/createPeriodicNote";
 import type { ISettings } from "src/settings";
 import { createConfirmationDialog } from "src/ui/modal";
 
@@ -18,16 +16,19 @@ export async function tryToCreateDailyNote(
   cb?: (newFile: TFile) => void
 ): Promise<void> {
   const { workspace } = window.app;
-  const { format } = getDailyNoteSettings();
-  const filename = date.format(format);
+  const dailyNoteSettings = getDailyNoteSettings();
+  const filename = date.format(dailyNoteSettings.format);
 
   const createFile = async () => {
-    const dailyNote = await createDailyNote(date);
+    const dailyNote = await createPeriodicNote("day", date, dailyNoteSettings);
+    if (!dailyNote) {
+      return;
+    }
     const leaf = inNewSplit
       ? workspace.splitActiveLeaf()
       : workspace.getUnpinnedLeaf();
 
-    await leaf.openFile(dailyNote, { active : true });
+    await leaf.openFile(dailyNote, { active: true });
     cb?.(dailyNote);
   };
 
