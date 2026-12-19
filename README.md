@@ -8,7 +8,7 @@ This plugin for [Obsidian](https://obsidian.md/) creates a simple Calendar view 
 
 After enabling the plugin in the settings menu, you should see the calendar view appear in the right sidebar.
 
-The plugin reads your Daily Note settings to know your date format, your daily note template location, and the location for new daily notes it creates. Click the **month and year title** in the calendar header to open or create that month's **monthly note** (`Ctrl/Cmd`-Click to open in a new split).
+The plugin reads your Daily Note settings to know your date format, your daily note template location, and the location for new daily notes it creates. Click the **month and year title** in the calendar header to open or create that month's **monthly note** (`Ctrl/Cmd`-Click to open in a new split, or right-click to open the file menu when the monthly note exists).
 
 ## Features
 
@@ -16,19 +16,49 @@ The plugin reads your Daily Note settings to know your date format, your daily n
 - Create new daily notes for days that don't have one. (This is helpful for when you need to backfill old notes or if you're planning ahead for future notes! This will use your current **daily note** template!)
 - Visualize your writing. Each day includes a meter to approximate how much you've written that day.
 - Use **Weekly notes** for an added organization layer! They work just like daily notes, but have their own customization options.
-- Open or create **Monthly notes** directly from the calendar header by clicking the displayed month and year.
+- Open, create, or manage **Monthly notes** directly from the calendar header: click the displayed month and year to open or create that month's note (`Ctrl/Cmd`-Click for a new split), or right-click it for Obsidian's file context menu (such as **Delete**).
+- **Sync-safe, instant [Templater](https://github.com/SilentVoid13/Templater) note creation** across daily, weekly, and monthly notes: pre-renders templates in memory before creating files so synced devices never insert templates twice, and runs `tp.web` requests in parallel in the background so new notes open without lag.
 
 ## Settings
 
 - **Start week on [default: locale]**: Configure the Calendar view to show Sunday or Monday as the first day of the week. Choosing 'locale' will set the start day to be whatever is the default for your chosen locale (`Settings > About > Language`)
-- **Words per Dot [default: 250]**: Starting in version 1.3, dots reflect the word count of your files. By default, each dot represents 250 words, you can change that value to whatever you want. Set this to `0` to disable the word count entirely. **Note:** There is a max of 5 dots so that the view doesn't get too big!
+- **Words per Dot [default: 400]**: Starting in version 1.3, dots reflect the word count of your files. By default, each dot represents 400 words, you can change that value to whatever you want. Set this to `0` to disable the word count entirely. **Note:** There is a max of 5 dots so that the view doesn't get too big!
 - **Confirm before creating new note [default: on]**: If you don't like that a modal prompts you before creating a new note, you can turn it off.
 - **Show Week Number [default: off]**: Enable this to add a new column to the calendar view showing the [Week Number](https://en.wikipedia.org/wiki/Week#Week_numbering). Clicking on these cells will open your **weekly note**.
-- **Monthly note format [default: `YYYY-[M]MM`]**: Date format for monthly note filenames (e.g. `2026-M12`).
-- **Monthly note template**: Path to the template file used when creating a new monthly note (supports `{{title}}`, `{{date}}`, `{{date:<format>}}`, and `{{time}}`).
+- **Monthly note format [default: `YYYY-[M]MM`]**: Date format for monthly note filenames (e.g. `2026-M12`). Supports nested folder paths such as `YYYY/YYYY-[M]MM`.
+- **Monthly note template**: Path to the template file used when creating a new monthly note (supports `{{title}}`, `{{date}}`, `{{date:<format>}}`, date offsets like `{{date-1M:YYYY-[M]MM}}`, `{{time}}`, and Templater `<% ... %>` tags).
 - **Monthly note folder**: Folder where new monthly notes are placed (defaults to your vault root).
 
-> **Note:** If the **Periodic Notes** plugin is installed and has Monthly Notes enabled, its monthly note settings take precedence automatically.
+> **Note:** If the **Periodic Notes** plugin is installed and has Monthly Notes enabled, its monthly note settings take precedence automatically and Calendar hides its built-in monthly fields.
+
+## Monthly Notes
+
+Click the **month and year** title in the calendar header to open the monthly note for the displayed month, or create it from your template if it does not exist yet (respecting **Confirm before creating new note**).
+
+- **Open in a new split**: `Ctrl/Cmd`-Click the month and year title to open or create the monthly note in a new split pane.
+- **Right-click file menu**: When a monthly note exists for the displayed month, right-clicking the month and year title opens Obsidian's standard file context menu (including **Delete** and actions registered by other plugins), matching day and week cells.
+- **Settings and Periodic Notes support**: Calendar includes built-in **Monthly note format** (default `YYYY-[M]MM`), **Monthly note template**, and **Monthly note folder** settings. If you use **Periodic Notes** with Monthly Notes enabled, Calendar automatically reads Periodic Notes' monthly configuration instead.
+- **Template placeholders**: Monthly note templates support `{{title}}`, `{{date}}`, `{{time}}`, custom Moment formats like `{{date:MMMM YYYY}}`, date math offsets like `{{date-1M:YYYY-[M]MM}}` and `{{date+1M:YYYY-[M]MM}}`, and Templater `<% ... %>` commands.
+
+## Templater Integration
+
+Daily, weekly, and monthly note creation integrates directly with [Templater](https://github.com/SilentVoid13/Templater) to prevent duplicate template insertion across synced devices and remove note-opening lag from network tags.
+
+### No duplicate templates across synced devices
+
+In upstream Calendar, creating a note wrote an empty file or unparsed `<% ... %>` template to disk first and relied on Templater's **"Trigger Templater on new file creation"** listener to modify the file afterward. When two or more synced devices (via Obsidian Sync, iCloud, Syncthing, etc.) were open at the same time with that setting enabled, or when a template was configured in both Daily/Periodic/Calendar Note settings and Templater's Folder or File Regex Templates, both clients could react to the new file and insert the template twice.
+
+`obsidian-calendar-plus` pre-renders both periodic `{{...}}` placeholders and Templater `<% ... %>` commands in memory before calling `vault.create`, writing the evaluated note in one atomic step:
+
+- Synced devices receive an already-rendered note with no unparsed `<% ... %>` tags, and the local device suppresses Templater's post-create pass so neither client inserts or evaluates the template a second time.
+- Frontmatter-only templates include a trailing newline after closing `---` frontmatter so Templater 2.15+ and 2.27+ do not treat the file as an empty Obsidian Bases stub and re-apply a Folder or File Regex template on another synced client.
+- Template resolution works whether your template path is set in Daily Notes, Periodic Notes, or Calendar settings, or left blank there and matched through Templater's **Folder Templates** (selecting the deepest matching folder rule) or **File Regex Templates** (respecting Templater's excluded/ignored folders and Templater 2.27+ device-local trigger settings).
+
+### Instant note opening with parallel `tp.web` calls
+
+Templates that call `tp.web.random_picture(...)` or `tp.web.daily_quote()` normally block file creation while each HTTP request runs one after another, delaying when the new note opens in the editor.
+
+`obsidian-calendar-plus` starts `tp.web.random_picture` and `tp.web.daily_quote` requests in parallel during pre-rendering, substitutes temporary HTML comment tokens (`<!-- calendar-web-... -->`), and creates and opens the note immediately with all local tags (`tp.file.*`, `tp.date.*`, etc.) already evaluated. Once the network requests resolve, their output is patched into the note in the background via `vault.process` without losing anything you typed while they were loading.
 
 ## Customization
 
@@ -82,7 +112,7 @@ You can install the plugin via the Community Plugins tab within Obsidian. Just s
 
 ### What do the dots mean?
 
-Each solid dot represents 250 words in your daily note. So 4 dots means you've written a thousands words for that day! If you want to change that threshold, you can set a different value for "Words Per Dot" in the Calendar settings.
+Each solid dot represents 400 words in your daily note. So 4 dots means you've written 1,600 words for that day! If you want to change that threshold, you can set a different value for "Words Per Dot" in the Calendar settings.
 
 The hollow dots, on the other hand, mean that the day has incomplete tasks in it. (**Note:** There will only ever be 1 hollow dot on a particular day, regardless of the number of remaining tasks)
 
