@@ -16,7 +16,13 @@ export async function tryToCreateDailyNote(
   cb?: (newFile: TFile) => void
 ): Promise<void> {
   const { workspace } = window.app;
-  const dailyNoteSettings = getDailyNoteSettings();
+  const baseSettings = getDailyNoteSettings();
+  const weekendTemplate = settings?.weekendNoteTemplate?.trim() || "";
+  const isWeekend = date.day() === 0 || date.day() === 6;
+  const dailyNoteSettings =
+    isWeekend && weekendTemplate
+      ? { ...baseSettings, template: weekendTemplate }
+      : baseSettings;
   const filename = date.format(dailyNoteSettings.format);
 
   const createFile = async () => {

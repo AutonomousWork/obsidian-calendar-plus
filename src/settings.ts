@@ -18,6 +18,9 @@ export interface ISettings {
   weekStart: IWeekStartOption;
   shouldConfirmBeforeCreate: boolean;
 
+  // Daily Note settings
+  weekendNoteTemplate: string;
+
   // Weekly Note settings
   showWeeklyNote: boolean;
   weeklyNoteFormat: string;
@@ -47,6 +50,8 @@ export const defaultSettings = Object.freeze({
   weekStart: "locale" as IWeekStartOption,
 
   wordsPerDot: DEFAULT_WORDS_PER_DOT,
+
+  weekendNoteTemplate: "",
 
   showWeeklyNote: false,
   weeklyNoteFormat: "",
@@ -97,6 +102,11 @@ export class CalendarSettingsTab extends PluginSettingTab {
     this.addWeekStartSetting();
     this.addConfirmCreateSetting();
     this.addShowWeeklyNoteSetting();
+
+    this.containerEl.createEl("h3", {
+      text: "Daily Note Settings",
+    });
+    this.addWeekendNoteTemplateSetting();
 
     if (
       this.plugin.options.showWeeklyNote &&
@@ -200,6 +210,20 @@ export class CalendarSettingsTab extends PluginSettingTab {
         toggle.onChange(async (value) => {
           this.plugin.writeOptions(() => ({ showWeeklyNote: value }));
           this.display(); // show/hide weekly settings
+        });
+      });
+  }
+
+  addWeekendNoteTemplateSetting(): void {
+    new Setting(this.containerEl)
+      .setName("Weekend daily note template")
+      .setDesc(
+        "Choose the file you want to use as the template for Saturday and Sunday daily notes (falls back to your daily note template when blank)"
+      )
+      .addText((textfield) => {
+        textfield.setValue(this.plugin.options.weekendNoteTemplate || "");
+        textfield.onChange(async (value) => {
+          this.plugin.writeOptions(() => ({ weekendNoteTemplate: value }));
         });
       });
   }

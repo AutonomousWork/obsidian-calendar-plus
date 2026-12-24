@@ -13,7 +13,7 @@ The plugin reads your Daily Note settings to know your date format, your daily n
 ## Features
 
 - Go to any **daily note**.
-- Create new daily notes for days that don't have one. (This is helpful for when you need to backfill old notes or if you're planning ahead for future notes! This will use your current **daily note** template!)
+- Create new daily notes for days that don't have one. (This is helpful for when you need to backfill old notes or if you're planning ahead for future notes! This will use your current **daily note** template, or your custom **weekend daily note** template on Saturdays and Sundays!)
 - Visualize your writing. Each day includes a meter to approximate how much you've written that day.
 - Use **Weekly notes** for an added organization layer! They work just like daily notes, but have their own customization options.
 - Open, create, or manage **Monthly notes** directly from the calendar header: click the displayed month and year to open or create that month's note (`Ctrl/Cmd`-Click for a new split), or right-click it for Obsidian's file context menu (such as **Delete**).
@@ -25,6 +25,7 @@ The plugin reads your Daily Note settings to know your date format, your daily n
 - **Words per Dot [default: 400]**: Starting in version 1.3, dots reflect the word count of your files. By default, each dot represents 400 words, you can change that value to whatever you want. Set this to `0` to disable the word count entirely. **Note:** There is a max of 5 dots so that the view doesn't get too big!
 - **Confirm before creating new note [default: on]**: If you don't like that a modal prompts you before creating a new note, you can turn it off.
 - **Show Week Number [default: off]**: Enable this to add a new column to the calendar view showing the [Week Number](https://en.wikipedia.org/wiki/Week#Week_numbering). Clicking on these cells will open your **weekly note**.
+- **Weekend daily note template**: Optional path to a template file used when creating Saturday and Sunday daily notes (supports `{{title}}`, `{{date}}`, `{{yesterday}}`, `{{tomorrow}}`, `{{time}}`, and Templater `<% ... %>` tags). When left blank, weekend daily notes fall back to your default daily note template (or matching Templater Folder / File Regex template).
 - **Monthly note format [default: `YYYY-[M]MM`]**: Date format for monthly note filenames (e.g. `2026-M12`). Supports nested folder paths such as `YYYY/YYYY-[M]MM`.
 - **Monthly note template**: Path to the template file used when creating a new monthly note (supports `{{title}}`, `{{date}}`, `{{date:<format>}}`, date offsets like `{{date-1M:YYYY-[M]MM}}`, `{{time}}`, and Templater `<% ... %>` tags).
 - **Monthly note folder**: Folder where new monthly notes are placed (defaults to your vault root).
