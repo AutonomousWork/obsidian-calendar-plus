@@ -9,6 +9,7 @@ export function getDefaultSettings(
       weekStart: "sunday",
       shouldConfirmBeforeCreate: false,
       wordsPerDot: 50,
+      weekendNoteTemplate: "",
       showWeeklyNote: false,
       weeklyNoteFolder: "",
       monthlyNoteFormat: "",

@@ -674,4 +674,100 @@ describe("periodic note creation with Templater", () => {
       "# 2026-12-16\n![forest](https://images.unsplash.com/photo-1)\n> [!quote] Earn $& save\n> — Author\n## Notes\n- typed while loading"
     );
   });
+
+  test("uses weekendNoteTemplate for Saturday and Sunday daily notes (regardless of Monday week start) and falls back to default daily/Templater templates when blank", async () => {
+    const env = setupFakeEnvironment({
+      files: {
+        "Templates/Weekday.md":
+          "Weekday {{date}} (prev {{yesterday}}) | <% tp.file.title %>",
+        "Templates/Weekend.md":
+          "Weekend {{date}} (next {{tomorrow}}) | <% tp.file.title %>",
+      },
+      dailyNotes: {
+        format: "YYYY-MM-DD",
+        folder: "Daily",
+        template: "Templates/Weekday",
+      },
+      templater: {
+        enabled: true,
+        triggerOnFileCreation: true,
+        enableFolderTemplates: true,
+        folderTemplates: [{ folder: "Daily", template: "Templates/Weekday.md" }],
+      },
+    });
+
+    const origDow = moment.localeData().firstDayOfWeek();
+    moment.updateLocale("en", { week: { dow: 1 } });
+    try {
+      const withWeekendSettings = getDefaultSettings({
+        weekStart: "monday",
+        weekendNoteTemplate: "Templates/Weekend",
+      });
+
+      // Friday (2026-12-18), Saturday (2026-12-19), Sunday (2026-12-20), Monday (2026-12-21)
+      await tryToCreateDailyNote(
+        moment("2026-12-18", "YYYY-MM-DD"),
+        false,
+        withWeekendSettings
+      );
+      await tryToCreateDailyNote(
+        moment("2026-12-19", "YYYY-MM-DD"),
+        false,
+        withWeekendSettings
+      );
+      await tryToCreateDailyNote(
+        moment("2026-12-20", "YYYY-MM-DD"),
+        false,
+        withWeekendSettings
+      );
+      await tryToCreateDailyNote(
+        moment("2026-12-21", "YYYY-MM-DD"),
+        false,
+        withWeekendSettings
+      );
+
+      expect(env.store.get("Daily/2026-12-18.md")?.content).toBe(
+        "Weekday 2026-12-18 (prev 2026-12-17) | 2026-12-18"
+      );
+      expect(env.store.get("Daily/2026-12-19.md")?.content).toBe(
+        "Weekend 2026-12-19 (next 2026-12-20) | 2026-12-19"
+      );
+      expect(env.store.get("Daily/2026-12-20.md")?.content).toBe(
+        "Weekend 2026-12-20 (next 2026-12-21) | 2026-12-20"
+      );
+      expect(env.store.get("Daily/2026-12-21.md")?.content).toBe(
+        "Weekday 2026-12-21 (prev 2026-12-20) | 2026-12-21"
+      );
+      expect(env.getTriggers()).toEqual({ clientA: 0, clientB: 0 });
+
+      // Blank / whitespace weekendNoteTemplate falls back to default daily template on weekends
+      await tryToCreateDailyNote(
+        moment("2026-12-26", "YYYY-MM-DD"),
+        false,
+        getDefaultSettings({ weekendNoteTemplate: "   " })
+      );
+      expect(env.store.get("Daily/2026-12-26.md")?.content).toBe(
+        "Weekday 2026-12-26 (prev 2026-12-25) | 2026-12-26"
+      );
+
+      // And when both weekendNoteTemplate and dailyNotes.template are blank, Templater Folder Template still resolves on weekends
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window.app as any).internalPlugins.getPluginById = () => ({
+        enabled: true,
+        instance: {
+          options: { format: "YYYY-MM-DD", folder: "Daily", template: "" },
+        },
+      });
+      await tryToCreateDailyNote(
+        moment("2026-12-27", "YYYY-MM-DD"),
+        false,
+        getDefaultSettings({ weekendNoteTemplate: "" })
+      );
+      expect(env.store.get("Daily/2026-12-27.md")?.content).toBe(
+        "Weekday 2026-12-27 (prev 2026-12-26) | 2026-12-27"
+      );
+    } finally {
+      moment.updateLocale("en", { week: { dow: origDow } });
+    }
+  });
 });
